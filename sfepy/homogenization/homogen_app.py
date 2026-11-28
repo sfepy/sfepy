@@ -181,6 +181,13 @@ class HomogenizationApp(PDESolverApp):
         ret_all : bool or None
             If not None, it can be used to override the 'return_all' option.
             If True, also the dependencies are returned.
+        itime : int, optional
+            The time step index. Together with `iiter` it builds the time tag
+            (``_t%03d``) that is passed to the homogenization engine and
+            appended to the saved coefficient file names; it is also part of
+            the micro-problem cache key.
+        iiter : int, optional
+            The iteration index. Contributes ``_i%03d`` to the same time tag.
 
         Returns
         -------
