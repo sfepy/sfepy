@@ -240,6 +240,26 @@ def test_write_read_meshes(output_dir):
 
     assert_(all(oks))
 
+def test_xyz_write_other_filename(output_dir):
+    """
+    The .ien file has to follow the filename passed to XYZMeshIO.write().
+    """
+    from sfepy.discrete.fem import Mesh
+    from sfepy.discrete.fem.meshio import MeshIO
+
+    mesh0 = Mesh.from_file(data_dir + '/meshes/various_formats/xyz_quad.xyz')
+    mesh1 = Mesh.from_file(data_dir + '/meshes/various_formats/xyz_tet.xyz')
+
+    filename0 = op.join(output_dir, 'test_xyz_wr0.xyz')
+    filename1 = op.join(output_dir, 'test_xyz_wr1.XYZ')
+    mesh0.write(filename0, io='auto')
+
+    io = MeshIO.any_from_filename(filename0)
+    io.write(filename1, mesh1)
+
+    assert_(all(_compare_meshes(mesh0, Mesh.from_file(filename0))))
+    assert_(all(_compare_meshes(mesh1, Mesh.from_file(filename1))))
+
 def test_hdf5_meshio():
     try:
         from igakit import igalib; igalib
