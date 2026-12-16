@@ -156,6 +156,8 @@ def test_elasticity_rigid(mesh_filename, output_dir):
     load = EssentialBC('load', top, {'u.all' : 0.3})
     rig = LinearCombinationBC('rig', [yrig, None], {'u.all' : None},
                               None, 'rigid')
+    rot = LinearCombinationBC('rot', [yrig, None], {'u.all' : None},
+                              None, 'rigid_rotation')
 
     ls = ScipyDirect({})
 
@@ -163,13 +165,13 @@ def test_elasticity_rigid(mesh_filename, output_dir):
     nls = Newton({}, lin_solver=ls, status=nls_status)
 
     pb = Problem('elasticity', equations=eqs)
+    pb.set_solver(nls)
 
     trunk = f'test_elasticity_rigid_{mesh.dim}d'
     pb.setup_output(output_filename_trunk=trunk, output_dir=output_dir)
     pb.save_regions_as_groups(op.join(output_dir, trunk + '_regions'))
 
     pb.set_bcs(ebcs=Conditions([fix, load]), lcbcs=Conditions([rig]))
-    pb.set_solver(nls)
 
     status = IndexedStruct()
     pb.solve(status=status)
@@ -180,5 +182,25 @@ def test_elasticity_rigid(mesh_filename, output_dir):
 
     mstrain = nm.abs(strain).max()
     tst.report('max |strain| in rigid region:', mstrain)
-
     assert mstrain < 1e-13
+
+    u_mean = u.get_state_in_region(yrig).mean(axis=0)
+    tst.report('mean(u) in rigid region:', u_mean)
+    assert (nm.abs(u_mean) > 0.1).all()
+
+    pb.set_bcs(ebcs=Conditions([fix, load]), lcbcs=Conditions([rot]))
+
+    status = IndexedStruct()
+    pb.solve(status=status)
+
+    assert nls_status.condition == 0
+
+    strain = u.evaluate('cauchy_strain', region=yrig, integral=integral)
+
+    mstrain = nm.abs(strain).max()
+    tst.report('max |strain| in rigid region:', mstrain)
+    assert mstrain < 1e-13
+
+    u_mean = u.get_state_in_region(yrig).mean(axis=0)
+    tst.report('mean(u) in rigid region:', u_mean)
+    assert (nm.abs(u_mean) < 0.001).all()

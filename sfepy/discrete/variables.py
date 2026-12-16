@@ -381,6 +381,7 @@ class Variables(Container):
 
         self.has_lcbc = self.mtx_lcbc is not None
         self.has_lcbc_rhs = self.vec_lcbc is not None
+        self.r_vec = None
 
     def get_lcbc_operator(self):
         if self.has_lcbc:
