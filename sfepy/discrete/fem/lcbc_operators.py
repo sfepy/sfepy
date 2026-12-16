@@ -133,11 +133,18 @@ class RigidOperator(MRLCBCOperator):
 
         coors = self.field.get_coor(self.mdofs)
         n_nod, dim = coors.shape
-        n_rigid_dof = dim2sym(dim)
 
-        mtx_e = nm.tile(nm.eye(dim, dtype=nm.float64), (n_nod, 1))
         mtx_r = _create_spin_matrix(coors).reshape((n_nod * dim, -1))
-        self.mtx = nm.hstack((mtx_r, mtx_e))
+        if self.kind == 'rigid_rotation':
+            # Rotation only.
+            n_rigid_dof = dim2sym(dim) - dim
+            self.mtx = mtx_r
+
+        else:
+            # Translation and rotation.
+            n_rigid_dof = dim2sym(dim)
+            mtx_e = nm.tile(nm.eye(dim, dtype=nm.float64), (n_nod, 1))
+            self.mtx = nm.hstack((mtx_r, mtx_e))
 
         # Strip unconstrained dofs.
         aux = dim * nm.arange(n_nod)
@@ -147,6 +154,12 @@ class RigidOperator(MRLCBCOperator):
         self.n_mdof = n_nod * len(self.dof_names)
         self.n_new_dof = n_rigid_dof
         self.mtx = self.mtx[indx]
+
+class RigidRotationOperator(RigidOperator):
+    """
+    Transformation matrix operator for rigid rotation LCBCs.
+    """
+    kind = 'rigid_rotation'
 
 class Rigid2Operator(LCBCOperator):
     r"""
