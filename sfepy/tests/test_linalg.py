@@ -127,6 +127,23 @@ def test_geometry():
 
     assert ok
 
+def test_coors_in_tube_ball():
+    from sfepy.linalg import get_coors_in_tube, get_coors_in_ball
+
+    rs = [0.0, 1.0, 1.5, 2.0, 3.0]
+    coors = nm.array([[r, 0.0, 0.0] for r in rs] + [[3.0, 0.0, 5.0]])
+
+    ii = get_coors_in_tube(coors, [0, 0, 0], [0, 0, 1], 1.0, 2.0, 2.0)
+    assert ii.tolist() == [1, 2, 3]
+    ii = get_coors_in_tube(coors, [0, 0, 0], [0, 0, 1], 1.0, 2.0, 2.0,
+                           inside_radii=False)
+    assert ii.tolist() == [0, 1, 3, 4]
+
+    ii = get_coors_in_ball(coors[:5], [0, 0, 0], 2.0, 1.0)
+    assert ii.tolist() == [1, 2, 3]
+    ii = get_coors_in_ball(coors[:5], [0, 0, 0], 2.0, 1.0, inside=False)
+    assert ii.tolist() == [0, 1, 3, 4]
+
 def test_get_blocks_stats():
     from sfepy.linalg.utils import get_blocks_stats
 
