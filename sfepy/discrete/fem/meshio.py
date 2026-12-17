@@ -2376,7 +2376,7 @@ class XYZMeshIO(MeshIO):
         nm.savetxt(filename, nm.c_[coors, zz])
 
         conn_ext = '.IEN' if op.splitext(filename)[1].isupper() else '.ien'
-        nm.savetxt(edit_filename(self.filename, new_ext=conn_ext),
+        nm.savetxt(edit_filename(filename, new_ext=conn_ext),
                    conns[0] + 1, fmt='%d')
 
         if out is not None:
