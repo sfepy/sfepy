@@ -431,7 +431,7 @@ def get_coors_in_tube(coors, centre, axis, radius_in, radius_out, length,
 
     else:
         out = nm.where((dl >= -l2) & (dl <= l2) &
-                       (dr <= radius_in) & (dr >= radius_out))[0]
+                       ((dr <= radius_in) | (dr >= radius_out)))[0]
 
     return out
 
@@ -468,6 +468,6 @@ def get_coors_in_ball(coors, centre, radius, radius2=None, inside=True):
             out = nm.where((nvec <= radius) & (nvec >= radius2))[0]
 
         else:
-            out = nm.where((nvec >= radius) & (nvec <= radius2))[0]
+            out = nm.where((nvec >= radius) | (nvec <= radius2))[0]
 
     return out
