@@ -260,6 +260,38 @@ def test_xyz_write_other_filename(output_dir):
     assert_(all(_compare_meshes(mesh0, Mesh.from_file(filename0))))
     assert_(all(_compare_meshes(mesh1, Mesh.from_file(filename1))))
 
+def test_write_cell_sets_mixed_mesh(output_dir):
+    """
+    meshio cell sets index each cell block from zero, so the element sets
+    written for a mesh with several cell types name existing elements.
+    """
+    import numpy as nm
+    from sfepy.discrete.fem import Mesh
+
+    mesh0 = Mesh.from_file(data_dir
+                           + '/meshes/various_formats/abaqus_quad_tri.inp')
+    assert_(mesh0.descs == ['2_4', '2_3'])
+    mesh0.cmesh.cell_groups[:] = nm.arange(mesh0.n_el) % 2 + 1
+
+    filename = op.join(output_dir, 'test_mixed_wr.inp')
+    mesh0.write(filename, io='auto')
+
+    elsets = {}
+    with open(filename) as fd:
+        name = None
+        for line in fd:
+            if line.startswith('*'):
+                name = None
+                if line.upper().startswith('*ELSET'):
+                    name = line.split('=')[1].strip()
+            elif name is not None:
+                ids = [int(ii) for ii in line.split(',') if ii.strip()]
+                elsets.setdefault(name, []).extend(ids)
+
+    for grp in (1, 2):
+        ids = nm.sort(elsets[str(grp)]) - 1
+        assert_(nm.all(ids == nm.where(mesh0.cmesh.cell_groups == grp)[0]))
+
 def test_hdf5_meshio():
     try:
         from igakit import igalib; igalib
