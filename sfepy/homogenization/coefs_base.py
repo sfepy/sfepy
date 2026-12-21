@@ -397,7 +397,9 @@ class CorrApplyFunction(CorrMiniApp):
                             op = data[req].states[indx][var_name]
                             args.append(op)
 
-                        sol[var_name][:] = self.function(*args)
+                        sol[var_name][:] = self.function(
+                            *args, var_name=var_name, indx=indx
+                        )
 
             else:
                 sol = corr_sol.state
@@ -408,7 +410,7 @@ class CorrApplyFunction(CorrMiniApp):
                         op = data[req].state[var_name]
                         args.append(op)
 
-                    sol[var_name][:] = self.function(*args)
+                    sol[var_name][:] = self.function(*args, var_name=var_name)
 
         else:
             val = self.function(problem, data)
