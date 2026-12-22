@@ -521,6 +521,13 @@ class ExpressionBuilder(Struct):
         for ia, subscripts in enumerate(self.subscripts):
             ifree = [ii for ii in find_free_indices(subscripts)
                      if ii not in self.out_subscripts[ia]]
+            if 'q' in ifree:
+                if mode == 'qp':
+                    ifree.remove('q')
+
+                else:
+                    raise ValueError("'q' cannot be a free variable!")
+
             if ifree:
                 # Lexicographic ordering of output indices, i.e.
                 # (n_comp, dim) or (dim, n_comp) <=> i.j or j.i
