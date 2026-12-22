@@ -368,3 +368,17 @@ elements are
 - linear truss, see :ref:`linear_elasticity-truss_bridge`,
   :ref:`linear_elasticity-truss_bridge3d`,
 - linear spring elements, see :ref:`linear_elasticity-multi_point_constraints`.
+
+7.5 Axes ordering in arrays of gradients of field variables
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Due to historical reasons, there are two way of storing gradients of field
+variables (``n_cell`` = number of cells, ``n_qp`` = number of quadrature
+points, ``dim`` = physical space dimension, ``n_comp`` = number of field
+components):
+
+- ``(n_cell, n_qp, dim, n_comp)`` is used by ``Variable.evaluate()`` and hence
+  by terms using it such as the ```ev_grad'`` term .
+- ``(n_cell, n_qp, n_comp, dim)`` is used by the multilinear terms such as the
+  ``de_grad`` term and, with ``n_qp`` axis omitted , also by
+  ``Variable.evaluate_at()``.
