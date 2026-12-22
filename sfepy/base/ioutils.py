@@ -421,9 +421,12 @@ def read_sparse_matrix_from_hdf5(fd, group, output_format=None):
         constructor = constructors[output_format]
 
     if format in ['csc', 'csr']:
-        mtx = constructor((data.data.read(),
-                           data.indices.read(), data.indptr.read()),
-                          shape=info.shape.read(), dtype=dtype)
+        # The stored arrays are only valid for the stored format.
+        mtx = constructors[format]((data.data.read(),
+                                    data.indices.read(), data.indptr.read()),
+                                   shape=info.shape.read(), dtype=dtype)
+        if output_format is not None:
+            mtx = mtx.asformat(output_format)
     elif format == 'coo':
         mtx = constructor((data.data.read(),
                            nm.c_[data.rows.read(), data.cols.read()].T),
