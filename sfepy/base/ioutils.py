@@ -410,30 +410,28 @@ def read_sparse_matrix_from_hdf5(fd, group, output_format=None):
     info = group.info
     data = group.data
 
-    constructors = {'csr' : sp.csr_array, 'csc' : sp.csc_array}
+    constructors = {'csr' : sp.csr_array, 'csc' : sp.csc_array,
+                    'coo' : sp.coo_array}
 
     format = dec(info.format.read())
     dtype = dec(info.dtype.read())
 
-    if output_format is None:
-        constructor = constructors[format]
-    else:
-        constructor = constructors[output_format]
-
+    # The stored arrays are only valid for the stored format.
     if format in ['csc', 'csr']:
-        # The stored arrays are only valid for the stored format.
         mtx = constructors[format]((data.data.read(),
                                     data.indices.read(), data.indptr.read()),
                                    shape=info.shape.read(), dtype=dtype)
-        if output_format is not None:
-            mtx = mtx.asformat(output_format)
     elif format == 'coo':
-        mtx = constructor((data.data.read(),
-                           nm.c_[data.rows.read(), data.cols.read()].T),
-                          shape=info.shape.read(), dtype=dtype)
+        mtx = constructors[format]((data.data.read(),
+                                    nm.c_[data.rows.read(),
+                                          data.cols.read()].T),
+                                   shape=info.shape.read(), dtype=dtype)
     else:
         print(format)
         raise ValueError
+
+    if output_format is not None:
+        mtx = mtx.asformat(output_format)
 
     if output_format in ['csc', 'csr']:
         mtx.sort_indices()
