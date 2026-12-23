@@ -801,6 +801,8 @@ def revolve(mesh, nphi, p, v=(1, 0, 0), phi_max=None, wedge_to_tetra=True):
 
     p = nm.array(p)[None, :]
     v = nm.array(v)
+    # Only the axis direction matters: the rotation vector length is the angle.
+    v = v / nm.linalg.norm(v)
 
     coors = mesh.coors
     ccoor = nm.mean(coors, axis=0)
