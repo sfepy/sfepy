@@ -688,7 +688,7 @@ def extrude(mesh, cline, twist=None, scale=None, nvec=None,
                     econns1[1::3] = econns[:, [0, 1, 5, 4]]
                     econns1[2::3] = econns[:, [0, 4, 5, 3]]
                     econns = econns1
-                    emat_ids = nm.repeat(mat_ids, 3)
+                    emat_ids = nm.repeat(emat_ids, 3)
 
             new_conns.append(econns)
             new_mat_ids.append(emat_ids)
