@@ -14,3 +14,29 @@ def test_mesh_expand():
     d1 = nm.sort(nm.linalg.norm(mesh3d_gen.coors, axis=1))
     ok =  nm.linalg.norm(d0 - d1) < 1e-6
     assert ok
+
+
+def test_extrude_mixed_mesh_cell_groups():
+    import numpy as nm
+    from sfepy.mesh.mesh_tools import extrude
+    from sfepy.discrete.fem.mesh import Mesh
+
+    coors = nm.array([[0, 0], [1, 0], [1, 1], [0, 1], [2, 0], [2, 1]],
+                     dtype=float)
+    conns = [nm.array([[0, 1, 2, 3]]), nm.array([[1, 4, 5], [1, 5, 2]])]
+    mesh2d = Mesh.from_data('mixed', coors, None, conns,
+                            [nm.array([1]), nm.array([2, 3])], ['2_4', '2_3'])
+
+    for wedge_to_tetra, desc, n_el in [(False, '3_6', 4), (True, '3_4', 12)]:
+        mesh3d = extrude(mesh2d, (0.5, 2), wedge_to_tetra=wedge_to_tetra)
+        assert mesh3d.n_el == 2 + n_el
+
+        _, cells = mesh3d.get_conn('3_8', ret_cells=True)
+        assert (mesh3d.cmesh.cell_groups[cells] == 1).all()
+
+        # The triangle 2 lies below the diagonal y = x - 1, 3 above it.
+        conn, cells = mesh3d.get_conn(desc, ret_cells=True)
+        centres = mesh3d.coors[conn].mean(axis=1)
+        expected = nm.where(centres[:, 1] < centres[:, 0] - 1, 2, 3)
+        assert len(conn) == n_el
+        assert (mesh3d.cmesh.cell_groups[cells] == expected).all()
