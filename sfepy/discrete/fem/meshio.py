@@ -451,10 +451,10 @@ class MeshioLibIO(MeshIO):
                 cells.append(c.data)
                 cell_types.append(self.cell_types[(c.type, dim)])
 
-            if cgdata is not None:
-                cgroups.append(nm.asarray(cgdata[ic]).flatten())
-            else:
-                cgroups.append(nm.ones((len(c.data),), dtype=nm.int32))
+                if cgdata is not None:
+                    cgroups.append(nm.asarray(cgdata[ic]).flatten())
+                else:
+                    cgroups.append(nm.ones((len(c.data),), dtype=nm.int32))
 
         mesh._set_io_data(m.points[:,:dim], ngroups,
                           cells, cgroups, cell_types)
