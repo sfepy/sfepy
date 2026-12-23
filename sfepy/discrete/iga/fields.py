@@ -246,7 +246,7 @@ class IGField(Field):
         dcts = set([k for k, _ in info.dof_conn_types.values()])
 
         if (len(dcts) != 1) or (dcts.pop() != 'cell'):
-            raise ValueError('unknown dof connectivity type! (%s)' % dct)
+            raise ValueError('unknown dof connectivity type! (%s)' % dcts)
 
     def create_mapping(self, region, integral, integration):
         """

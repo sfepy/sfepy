@@ -563,7 +563,7 @@ class FEField(Field):
         dim = region.field_dim if hasattr(region, 'field_dim') else region.dim
 
         if integration is None:
-            integration == region.kind
+            integration = region.kind
 
         if 'facet' in integration:
             name = f'sd_{region_name}'
