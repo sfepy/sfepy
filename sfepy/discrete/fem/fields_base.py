@@ -221,7 +221,8 @@ def create_expression_output(expression, name, primary_field_name,
     eval_dofs = get_eval_expression(expression,
                                     fields, materials, variables,
                                     functions=functions,
-                                    mode=mode, extra_args=extra_args,
+                                    mode=mode, term_mode=term_mode,
+                                    extra_args=extra_args,
                                     verbose=verbose, kwargs=kwargs)
     eval_coors = get_eval_coors(vertex_coors, vertex_conn, gps)
 

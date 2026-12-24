@@ -77,3 +77,30 @@ def test_linearization(output_dir):
                 vmesh.write(name + '.vtk', out=out)
 
     assert ok
+
+
+def test_expression_output_term_mode():
+    from sfepy.discrete import FieldVariable, Materials, Variables
+    from sfepy.discrete.fem import Mesh, FEDomain, Field
+    from sfepy.discrete.fem.fields_base import create_expression_output
+    from sfepy import data_dir
+
+    mesh = Mesh.from_file(data_dir + '/meshes/elements/2_4_1.mesh')
+    domain = FEDomain('', mesh)
+    omega = domain.create_region('Omega', 'all')
+
+    field = Field.from_args('fu', nm.float64, 'vector', omega,
+                            approx_order=1)
+    u = FieldVariable('u', 'parameter', field,
+                      primary_var_name='(set-to-None)')
+    # u = 0.5 x, so the deformation gradient is 1.5 I and its jacobian 2.25.
+    u.set_from_function(lambda coors: 0.5 * coors)
+
+    out = create_expression_output('ev_def_grad.ie.Elements(u)', 'jac', 'fu',
+                                   {'fu' : field}, Materials(), Variables([u]),
+                                   mode='qp', term_mode='jacobian',
+                                   verbose=False, max_level=0)
+    data = out['jac'].data
+
+    assert data.shape[1] == 1
+    assert nm.allclose(data, 2.25)
