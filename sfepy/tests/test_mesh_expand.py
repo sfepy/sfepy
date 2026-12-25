@@ -40,3 +40,25 @@ def test_extrude_mixed_mesh_cell_groups():
         expected = nm.where(centres[:, 1] < centres[:, 0] - 1, 2, 3)
         assert len(conn) == n_el
         assert (mesh3d.cmesh.cell_groups[cells] == expected).all()
+
+
+def test_revolve_axis_length():
+    import numpy as nm
+    from scipy.spatial.transform import Rotation
+    from sfepy.mesh.mesh_tools import revolve
+    from sfepy.discrete.fem.mesh import Mesh
+
+    coors = nm.array([[2, 0], [3, 0], [3, 1], [2, 1]], dtype=float)
+    mesh2d = Mesh.from_data('square', coors, None, [nm.array([[0, 1, 2, 3]])],
+                            [nm.array([1])], ['2_4'])
+    coors3d = nm.c_[coors, nm.zeros(4)]
+
+    for axis in [(0, 1, 0), (0, 2, 0), (1, 1, 0), (3, 3, 0)]:
+        unit = nm.array(axis) / nm.linalg.norm(axis)
+        mesh3d = revolve(mesh2d, 4, (0, 0, 0), v=axis, phi_max=90)
+        expected = Rotation.from_rotvec(0.5 * nm.pi * unit).apply(coors3d)
+        assert nm.allclose(mesh3d.coors[-4:], expected)
+
+        # A full revolution closes on the first layer without overlaps.
+        mesh3d = revolve(mesh2d, 4, (0, 0, 0), v=axis)
+        assert mesh3d.n_nod == 16
