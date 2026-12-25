@@ -171,10 +171,10 @@ def extract_time_history(filename, extract, verbose=True):
             th = io.read_time_history(nname, pe.indx)
 
         elif pe.mode == 'e' and mode == 'vertex':
-            conn = mesh.conns[0]
+            conn = mesh.cmesh.get_cell_conn()
             th = {}
             for iel in pe.indx:
-                ips = conn[iel]
+                ips = conn.indices[conn.offsets[iel]:conn.offsets[iel+1]]
                 th[iel] = io.read_time_history(nname, ips)
         else:
             raise ValueError('cannot extract cell data %s in nodes!' % pe.var)
