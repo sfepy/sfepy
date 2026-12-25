@@ -370,7 +370,7 @@ class ScipyFMinSolver(OptimizationSolver):
         if conf.method in self._has_grad:
             kwargs['fprime'] = obj_fun_grad
 
-        if 'disp' in inspect.getargspec(self.solver)[0]:
+        if 'disp' in inspect.signature(self.solver).parameters:
             kwargs['disp'] = conf.verbose
 
         kwargs.update(self.build_solver_kwargs(conf))
