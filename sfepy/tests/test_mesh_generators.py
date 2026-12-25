@@ -137,3 +137,17 @@ def test_gen_mesh_from_voxels(output_dir):
 
     csum = nm.sum(mesh.coors - nm.min(mesh.coors, axis=0), axis=0)
     assert nm.linalg.norm(csum - nm.array([90, 48.3, 265])) < tolerance
+
+def test_gen_mesh_from_voxels_wide():
+    from sfepy.mesh.mesh_generators import gen_mesh_from_voxels
+
+    # More columns than rows: the x axis is longer than the y axis.
+    for voxels, dims in [(nm.ones((2, 5)), [0.5, 0.3]),
+                         (nm.ones((1, 3, 2)), [0.5, 0.3, 1.])]:
+        dim = len(dims)
+        for etype, n_per_voxel in [('q', 1), ('t', 2 if dim == 2 else 6)]:
+            mesh = gen_mesh_from_voxels(voxels, dims, etype=etype)
+
+            assert mesh.n_el == voxels.size * n_per_voxel
+            size = nm.array(voxels.shape)[[1, 0] + list(range(2, dim))]
+            assert nm.allclose(mesh.coors.max(axis=0), size * dims)

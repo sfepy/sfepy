@@ -764,7 +764,9 @@ def gen_mesh_from_voxels(voxels, dims, etype='q'):
 
     dims = nm.array(dims).squeeze()
     dim = len(dims)
-    nddims = nm.array(voxels.shape) + 2
+    # Voxel axes 1 and 0 are the x and y axes of the mesh.
+    nddims = nm.array(voxels.shape) + 1
+    nddims[[0, 1]] = nddims[[1, 0]]
 
     nodemtx = nm.zeros(nddims, dtype=nm.int32)
 
