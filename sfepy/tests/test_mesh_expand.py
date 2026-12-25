@@ -62,3 +62,23 @@ def test_revolve_axis_length():
         # A full revolution closes on the first layer without overlaps.
         mesh3d = revolve(mesh2d, 4, (0, 0, 0), v=axis)
         assert mesh3d.n_nod == 16
+
+
+def test_extrude_scalar_scale():
+    import numpy as nm
+    from sfepy.mesh.mesh_tools import extrude
+    from sfepy.discrete.fem.mesh import Mesh
+
+    coors = nm.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], dtype=float)
+    mesh2d = Mesh.from_data('square', coors, None, [nm.array([[0, 1, 2, 3]])],
+                            [nm.array([1])], ['2_4'])
+
+    # A scalar scale applies to each layer on top of the previous one.
+    mesh3d = extrude(mesh2d, (0.5, 3), scale=0.5)
+    layers = mesh3d.coors.reshape((4, 4, 3))
+    for k, layer in enumerate(layers):
+        assert nm.allclose(nm.abs(layer[:, :2]), 0.5**k)
+        assert nm.allclose(layer[:, 2], 0.5 * k)
+
+    mesh3d = extrude(mesh2d, (0.5, 3), scale=1.0)
+    assert nm.allclose(mesh3d.coors, extrude(mesh2d, (0.5, 3)).coors)
