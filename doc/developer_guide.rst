@@ -1376,6 +1376,7 @@ Tests
    src/sfepy/tests/test_base
    src/sfepy/tests/test_cmesh
    src/sfepy/tests/test_conditions
+   src/sfepy/tests/test_config_overrides
    src/sfepy/tests/test_declarative_examples
    src/sfepy/tests/test_dg_field
    src/sfepy/tests/test_dg_terms_calls
@@ -1398,6 +1399,7 @@ Tests
    src/sfepy/tests/test_linearization
    src/sfepy/tests/test_log
    src/sfepy/tests/test_matcoefs
+   src/sfepy/tests/test_mesh
    src/sfepy/tests/test_mesh_expand
    src/sfepy/tests/test_mesh_generators
    src/sfepy/tests/test_mesh_interp
@@ -1406,6 +1408,7 @@ Tests
    src/sfepy/tests/test_msm_laplace
    src/sfepy/tests/test_msm_symbolic
    src/sfepy/tests/test_normals
+   src/sfepy/tests/test_optimization_solvers
    src/sfepy/tests/test_parsing
    src/sfepy/tests/test_poly_spaces
    src/sfepy/tests/test_projections
@@ -1416,6 +1419,7 @@ Tests
    src/sfepy/tests/test_semismooth_newton
    src/sfepy/tests/test_sparse
    src/sfepy/tests/test_splinebox
+   src/sfepy/tests/test_surface_traces
    src/sfepy/tests/test_tensors
    src/sfepy/tests/test_term_call_modes
    src/sfepy/tests/test_term_consistency
