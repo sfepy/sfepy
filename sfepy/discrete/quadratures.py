@@ -162,6 +162,20 @@ class QuadraturePoints(Struct):
                 qp = table[order]
                 qp.order = order
 
+            elif geometry == '3_6':
+                # Wedge = triangle x line.
+                qp2 = QuadraturePoints.from_table('2_3', order1d)
+                oo = get_actual_order('1_2', order1d)
+                qp1d = quadrature_tables['1_2'][oo]
+                n1, n2 = qp1d.coors.shape[0], qp2.coors.shape[0]
+                coors = nm.c_[nm.tile(qp2.coors, (n1, 1)),
+                              nm.repeat(qp1d.coors, n2, axis=0)]
+                weights = nm.outer(qp1d.weights, qp2.weights).ravel()
+
+                qp = QuadraturePoints(None, coors=coors, weights=weights,
+                                      tp_fix=0.5)
+                qp.order = dim * min(qp2.order, oo)
+
             else:
                 oo = get_actual_order('1_2', order1d)
                 qp1d = quadrature_tables['1_2'][oo]
