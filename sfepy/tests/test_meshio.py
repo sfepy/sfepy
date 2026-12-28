@@ -292,6 +292,73 @@ def test_write_cell_sets_mixed_mesh(output_dir):
         ids = nm.sort(elsets[str(grp)]) - 1
         assert_(nm.all(ids == nm.where(mesh0.cmesh.cell_groups == grp)[0]))
 
+def test_read_cell_groups_omit_facets(output_dir):
+    """
+    Cell groups stay with their cells when the facet blocks are not read,
+    wherever those blocks are in the file.
+    """
+    import meshio
+    import numpy as nm
+    from sfepy.discrete.fem import Mesh
+
+    # A square of 3 x 3 points: two triangles and three quadrangles.
+    points = nm.array([[x, y, 0.0] for y in range(3) for x in range(3)])
+    blocks = {
+        'line' : ('1_2', [[0, 1], [1, 2], [2, 5], [5, 8]], [5, 6, 7, 8]),
+        'triangle' : ('2_3', [[0, 1, 4], [0, 4, 3]], [1, 2]),
+        'quad' : ('2_4', [[1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]],
+                  [3, 4, 9]),
+    }
+    vertex_groups = nm.arange(9) % 3
+
+    layouts = [
+        ('line', 'triangle', 'quad'),  # Facets before cells.
+        ('triangle', 'quad', 'line'),  # Cells before facets.
+        ('triangle', 'line', 'quad'),  # Facets between cells.
+    ]
+    for il, layout in enumerate(layouts):
+        for with_groups in (True, False):
+            data = {}
+            if with_groups:
+                data = {
+                    'point_data' : {'node_groups' : vertex_groups},
+                    'cell_data' : {'mat_id' : [nm.array(blocks[key][2])
+                                               for key in layout]},
+                }
+            filename = op.join(output_dir, 'facets_%d_%d.vtk'
+                               % (il, with_groups))
+            meshio.write(filename, meshio.Mesh(
+                points, [(key, nm.array(blocks[key][1])) for key in layout],
+                **data))
+
+            for omit_facets in (False, True):
+                mesh = Mesh.from_file(filename, omit_facets=omit_facets)
+
+                kept = ['triangle', 'quad']
+                if not omit_facets:
+                    kept.append('line')
+
+                for key in kept:
+                    desc, conn, groups = blocks[key]
+                    tdim = int(desc[0])
+                    cmesh = mesh.cmesh_tdim[tdim]
+                    _conn, cells = mesh.get_conn(desc, ret_cells=True,
+                                                 tdim=tdim)
+                    if not with_groups:
+                        groups = [1] * len(conn)
+
+                    nm.testing.assert_array_equal(_conn, conn)
+                    nm.testing.assert_array_equal(cmesh.cell_groups[cells],
+                                                  groups)
+
+                # One group per cell, none missing and none left over.
+                assert_(len(mesh.cmesh.cell_groups) == mesh.cmesh.n_el)
+                assert_((mesh.cmesh_tdim[1] is None) == omit_facets)
+
+                expected = vertex_groups if with_groups else 0 * vertex_groups
+                nm.testing.assert_array_equal(mesh.cmesh.vertex_groups,
+                                              expected)
+
 def test_hdf5_meshio():
     try:
         from igakit import igalib; igalib
