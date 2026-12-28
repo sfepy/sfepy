@@ -1,3 +1,5 @@
+import itertools
+
 import numpy as nm
 
 try:
@@ -68,6 +70,30 @@ def test_weight_consistency():
 
     assert_(ok)
 
+def test_wedge_quadratures():
+    """
+    Test that the wedge (triangle x line) quadratures lie in the wedge and
+    integrate x^a y^b z^c exactly for a + b <= order and c <= order.
+    """
+    from math import factorial
+    from sfepy.discrete.quadratures import QuadraturePoints
+
+    for order in range(1, 9):
+        qp = QuadraturePoints.from_table('3_6', order)
+        x, y, z = qp.coors.T
+        assert_(nm.all((x >= 0) & (y >= 0) & (x + y <= 1)
+                       & (z >= 0) & (z <= 1)))
+
+        for a, b, c in itertools.product(range(order + 1), repeat=3):
+            if a + b > order:
+                continue
+
+            val = nm.sum(qp.weights * x**a * y**b * z**c)
+            exact = (factorial(a) * factorial(b)
+                     / factorial(a + b + 2) / (c + 1))
+            assert_(abs(val - exact) < 1e-12,
+                    msg=f'order {order}: {(a, b, c)} {val} != {exact}')
+
 def _test_quadratures(quad, geometry, order):
     dim = int(geometry[0])
     n_v = int(geometry[2])
@@ -121,7 +147,8 @@ def test_quadratures():
     for geometry, qps in ordered_iteritems(quadrature_tables):
         tst.report('geometry:', geometry)
 
-        if geometry == '0_1':
+        if geometry in ('0_1', '3_6'):
+            # The wedge has its own test, see test_wedge_quadratures().
             continue
 
         elif geometry in tp_geometries:
@@ -132,9 +159,6 @@ def test_quadratures():
 
         elif geometry == '3_4':
             iter_qp = range(1, 12)
-
-        elif geometry == '3_6':
-            iter_qp = range(4, 9)
 
         else:
             iter_qp = sorted(qps.keys())
