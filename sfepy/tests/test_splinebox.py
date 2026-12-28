@@ -174,3 +174,24 @@ def test_spregion2d():
         tst.report(actual_distance)
 
     assert ok
+
+def test_bspline_cyclic_knot_range():
+    """
+    Check that a cyclic B-spline on a shifted knot range is the closed
+    curve of the default range, reparametrized.
+    """
+    cp = nm.array([[1, 0], [0, 1], [-1, 0], [0, -1]], dtype=nm.float64)
+    t0 = nm.linspace(0, 1, 21)[:-1]
+
+    sp0 = BSpline(3, is_cyclic=True)
+    sp0.set_control_points(cp)
+    sp0.make_knot_vector(knot_range=(0.0, 1.0))
+    coors0 = sp0.eval(t0.copy())
+
+    sp = BSpline(3, is_cyclic=True)
+    sp.set_control_points(cp)
+    sp.make_knot_vector(knot_range=(1.0, 3.0))
+    assert nm.all(nm.diff(sp.get_knot_vector()) > 0)
+
+    coors = sp.eval(1.0 + 2.0 * t0)
+    assert nm.allclose(coors, coors0, atol=1e-12, rtol=0)

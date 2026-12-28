@@ -202,10 +202,10 @@ class BSpline(Struct):
         n_inter = n_knots - 2 * dg
         aux = nm.linspace(knot_range[0], knot_range[1], n_inter)
         if knot_type == '' or knot_type == 'cyclic':
-            dd = aux[1]
-            self.knots = nm.hstack((nm.arange(-dg, 0) * dd,
+            dd = aux[1] - aux[0]
+            self.knots = nm.hstack((nm.arange(-dg, 0) * dd + aux[0],
                                     aux,
-                                    nm.arange(1, dg + 1) * dd + 1))
+                                    nm.arange(1, dg + 1) * dd + aux[-1]))
 
         elif knot_type == 'clamped':
             self.knots = nm.array([aux[0]]* dg + list(aux) + [aux[-1]]* dg,
