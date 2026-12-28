@@ -655,7 +655,7 @@ def extrude(mesh, cline, twist=None, scale=None, nvec=None,
     if scale is not None:
         scale = nm.array(scale)
         if len(scale.shape) == 0:
-            scale = nm.cumsum(nm.repeat(scale, len(cline)))
+            scale = nm.cumprod(nm.repeat(scale, len(cline)))
 
     new_coors = [coors0 + cline[[0], :]]
     new_conns, new_mat_ids, new_descs = [], [], []
