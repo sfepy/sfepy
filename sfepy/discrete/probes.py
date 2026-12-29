@@ -369,15 +369,15 @@ class Probe(Struct):
             if self.options.size_hint is None:
                 ed = variable.get_element_diameters(cells, 0)
                 pd = 0.5 * (ed[1:] + ed[:-1])
+                pd1 = 0.5 * (ed[0] + ed[-1])
 
             else:
-                pd = self.options.size_hint
+                pd = pd1 = self.options.size_hint
 
             dist = norm_l2_along_axis(points[1:] - points[:-1])
 
             refine_flag = dist > pd
             if self.is_cyclic:
-                pd1 = 0.5 * (ed[0] + ed[-1])
                 dist1 = nla.norm(points[0] - points[-1])
 
                 refine_flag = nm.r_[refine_flag, dist1 > pd1]

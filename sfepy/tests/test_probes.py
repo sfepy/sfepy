@@ -53,3 +53,31 @@ def test_circle_probe_normal(variable, tilt):
                        rtol=0.0, atol=1e-12)
     assert nm.allclose(vals.ravel(), _eval_linear(points),
                        rtol=0.0, atol=1e-10)
+
+@pytest.mark.parametrize('kind', ['line', 'circle'])
+def test_probe_size_hint(variable, kind):
+    """
+    With `size_hint`, adaptive probes are refined until the distances of the
+    neighboring points are not greater than the hint.
+    """
+    from sfepy.discrete.probes import CircleProbe, LineProbe
+
+    size_hint = 0.1
+    if kind == 'line':
+        probe = LineProbe([-0.8, 0, 0], [0.8, 0, 0], -5)
+
+    else:
+        probe = CircleProbe([0, 0, 0], [0, 1, 0], 0.8, -5)
+
+    probe.set_options(size_hint=size_hint)
+    pars, points, vals = probe.probe(variable, ret_points=True)
+
+    if kind == 'circle':
+        points = nm.r_[points, points[:1]]
+
+    dist = nm.linalg.norm(points[1:] - points[:-1], axis=1)
+    tst.report('number of points: %d, max. distance: %f'
+               % (len(pars), dist.max()))
+
+    assert (nm.diff(pars) > 0.0).all()
+    assert (dist <= size_hint).all()
