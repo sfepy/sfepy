@@ -1,5 +1,233 @@
 # created: 20.07.2007 (-1)
 
+.. _2026.3-2026.4:
+
+from 2026.3 to 2026.4
+=====================
+
+- merge pull request #1303 from antonsoo/fix/tuple-configuration-overrides
+
+  - Fix tuple configuration override precedence Apply source values after
+    destination values when recursively merging tuples. This makes field
+    orders, material properties and boundary values supplied through
+    ProblemConf overrides take effect, and avoids mutating dictionaries in the
+    supplied override.
+  - Use explicit lists when selecting configuration test entries
+
+- merge pull request #1305 from rc/fix-for-petsc-3-26-0
+
+  - new create_petsc_vecs() for compatibility with petsc4py 3.26.0
+  - update create_petsc_system() for petsc4py 3.26.0
+  - update PETScKrylovSolver.__call__() for petsc4py 3.26.0
+  - update PETScNonlinearSolver.__call__() for petsc4py 3.26.0, fix mode
+
+- merge pull request #1306 from rc/fix-cylinder-open-angle
+
+  - fix gen_cylinder_mesh() for nonzero open_angle
+
+- merge pull request #1307 from rc/cylindergen-start-angle-degrees
+
+  - add start_angle argument to gen_cylinder_mesh(), use degrees for angles
+  - cylindergen.py: new --start-angle option, update gen_cylinder(), add_args()
+
+- merge pull request #1308 from rc/update-pyparsing-names
+
+  - update pyparsing names to fix deprecation warnings
+
+- merge pull request #1310 from rc/corr-apply-function-var-sets
+
+  - support requirements with different sets of variables in CorrApplyFunction
+
+    - update .__call__()
+    - update docstring
+
+- merge pull request #1311 from vlukes/update_homog_app_caching
+
+  - use mesh file name in homgen. app cache key
+  - fix f-string
+
+- merge pull request #1304 from antonsoo/fix/999-lagrange-facet-order, closes
+  #999
+
+  - Fix higher-order Lagrange facet node ordering Align extended facet nodes
+    with the first-facet basis used by surface mappings, then map all trace
+    nodes using reference corner weights and geometric vertex orientations.
+    Check both physical trace nodes and affine interpolation at physical facet
+    quadrature points.
+  - Share reference corner weights for Lagrange facet mappings
+  - Add native normal-dependent surface trace regressions
+
+- merge pull request #1312 from nine-fingers/docs/fix-dead-numpy-docstring-links
+
+  - docs: fix dead links to the NumPy docstring guide and example The developer
+    guide points to doc/HOWTO_DOCUMENT.rst.txt and doc/example.py in the numpy
+    repository. Both addresses return 404. numpy's doc/HOWTO_DOCUMENT.rst now
+    only says that the document has been replaced by the numpydoc style guide,
+    so point the two links to the numpydoc manual (style guide and example).
+    Co-Authored-By: Claude Fable 5.2
+
+- merge pull request #1313 from rc/check-region-selector-ranges
+
+  - check values range of vertex and cell region selectors in _region_leaf()
+  - update test_operators() in test_regions.py
+
+- merge pull request #1315 from vlukes/new-get-homog-multi-function
+
+  - set system paths to multiple directories
+  - new get_homoge_coefs_linear_multiple(): solve multiple problems at once
+
+- merge pull request #1316 from dylanpulver/docs/docstring-param-names
+
+  - Name the arguments three docstrings actually take Co-Authored-By: Claude
+    Opus 5 (1M context)
+
+- merge pull request #1318 from yarrrly/site-cfg-exec-module update
+  config.__init__() for python 3.15
+
+  - update Config.__init__() for Python 3.15 SourceFileLoader.load_module() was
+    removed in Python 3.15, so importing or building sfepy failed there with
+    AttributeError. Load site_cfg.py with spec_from_file_location() and
+    exec_module() instead, which also silences the DeprecationWarning on Python
+    3.10-3.14.
+
+- merge pull request #1317 from dylanpulver/docs/parameter-names-match-
+  signatures fix three docstring entries that name no parameter
+
+  - Fix three docstring entries that name no parameter A split default turned
+    into a bogus 't' entry, __call__ documents opts for options, and
+    HomogenizationApp.call carries a time_tag it never took.  Co-Authored-By:
+    Claude Opus 5 (1M context)
+  - Document itime and iiter on HomogenizationApp.call Per review: they build
+    the time_tag, so they are the entries that belonged there.  Co-Authored-By:
+    Claude Opus 5 (1M context)
+
+- merge pull request #1320 from rc/rigid-rotation-operator
+
+  - new RigidRotationOperator, update RigidOperator.__init__()
+  - (re)initialize r_vec to None in Variables.setup_lcbc_operators() - fixes
+    wrong DOF vector shape when solving again with different LCBCs
+  - update test_elasticity_rigid()
+
+- merge pull request #1319 from dylanpulver/fix/xyz-write-connectivity-filename
+  write the xyz connectivity next to the filename passed to write()
+
+  - Test writing an XYZ mesh to another filename with the same MeshIO Co-
+    Authored-By: Claude Opus 5.5
+  - Write the XYZ connectivity next to the filename passed to write() Co-
+    Authored-By: Claude Opus 5.5
+
+- merge pull request #1321 from dylanpulver/fix/outside-tube-ball-selection
+
+  - Select points outside the radii in get_coors_in_tube() and
+    get_coors_in_ball() The inside=False branches combined the two radius
+    conditions with &, so with radius_in < radius_out (tube) or radius2 <
+    radius (ball) they selected nothing. The ball docstring already states the
+    | condition.
+
+- merge pull request #1322 from dylanpulver/fix/meshio-cell-sets-per-block
+
+  - Index cell sets per cell block when writing with meshio
+
+- merge pull request #1323 from rc/corr-apply-function-kwargs
+
+  - pass var_name, indx kwargs to user function in CorrApplyFunction.__call__()
+
+- merge pull request #1325 from rc/fix-expression-builder-qp-mode
+
+  - fix 'qp' mode in ExpressionBuilder.build() with single argument terms
+
+- merge pull request #1326 from rc/faq-grad-array-axes-order
+
+  - docs: add gradient array axes ordering info to FAQ
+
+- merge pull request #1324 from dylanpulver/fix/read-sparse-hdf5-output-format
+  convert to the requested format in read_sparse_matrix_from_hdf5()
+
+  - Convert to the requested format in read_sparse_matrix_from_hdf5() Building
+    a CSC array from stored CSR arrays (or vice versa) gave the transpose, and
+    failed for non-square matrices.
+  - Convert once after reading, and handle the stored COO format too
+
+- merge pull request #1327 from tobeunkn0wn/fix-field-setup-bugs
+
+  - Fix two small bugs in field setup
+
+- merge pull request #1328 from dylanpulver/fix/extrude-wedge-tetra-cell-groups
+  use the cell block's groups for tetrahedra in extrude()
+
+  - fix cell groups of tetrahedra in extrude() for mixed meshes
+
+- merge pull request #1329 from dylanpulver/fix/revolve-axis-unit-vector
+
+  - Normalize the axis vector in revolve()
+
+- merge pull request #1331 from peteti-avinash/limit-scikit-build limit scikit-
+  build to versions before 1.0
+
+  - limit scikit-build to versions before 1.0 scikit-build 1.0 is a rewrite on
+    top of scikit-build-core and has no skbuild.command, which
+    tools/build_helpers.py imports, so building SfePy fails with
+    ModuleNotFoundError.
+
+- merge pull request #1334 from dylanpulver/fix/voxels-wide-arrays
+
+  - Size the node grid of gen_mesh_from_voxels() by the mesh axes Voxel axes 1
+    and 0 become the mesh x and y axes, but the node grid was sized by the
+    voxel shape in its own order, so arrays with more columns than rows raised
+    IndexError.
+
+- merge pull request #1333 from dakshcore/fix/expression-output-term-mode
+
+  - pass term_mode to get_eval_expression() in create_expression_output()
+
+- merge pull request #1335 from monlex13/fix/scipy-fmin-solver
+
+  - fix nls.scipy_fmin_like solver for Python 3.11 and newer
+
+- merge pull request #1332 from egbertjing/fix/extract-time-history-cells
+
+  - fix extract_time_history() for nodal variables requested in cells
+    Mesh.conns no longer exists, so extracting a nodal variable in cells (e.g.
+    "u e 0") failed with AttributeError. Use the cell connectivity of the CMesh
+    instead, which also works for meshes with several cell types.
+
+- merge pull request #1338 from dylanpulver/fix/extrude-scalar-scale-product
+
+  - Compound a scalar scale over the layers in extrude()
+
+- merge pull request #1339 from dylanpulver/fix/bspline-cyclic-knot-range
+
+  - Use the knot range for cyclic B-spline knot vectors
+
+- merge pull request #1340 from aquaduct-data/fix-omit-facets-cell-groups
+
+  - fix cell groups of meshio meshes read with omit_facets=True
+    MeshioLibIO.read() left the facet blocks out of the cells but still
+    collected their cell groups. Blocks and group lists are matched by
+    position, so a facet block placed before a cell block passed its groups on
+    to the cells.  Co-Authored-By: Claude Sonnet 5.6
+
+- merge pull request #1342 from dylanpulver/fix/wedge-high-order-quadrature
+
+  - Integrate wedges with a triangle x line rule above the tabulated orders
+    QuadraturePoints.from_table() fell back to the hexahedron tensor product
+    rule for wedge orders above 3, which puts points outside the wedge and
+    gives the weights a sum of 1 instead of 1/2.
+
+- merge pull request #1341 from aquaduct-data/fix-plane-stress-permittivity
+
+  - fix sign of permittivity in TransformToPlane.tensor_plane_stress() For a
+    piezoelectric material, d2 subtracted the term that condensing the out-of-
+    plane components has to add: with the law written as [[c, b^T], [b, -d]],
+    the Schur complement of the dielectric block is -d_mm - FE^T A^-1 FE. c2
+    and b2 were right.  The test condenses the full 3D law directly, for all
+    three planes.  Co-Authored-By: Claude Sonnet 5.6
+
+- merge pull request #1343 from sid3548/fix-duplicate-node-remap
+
+  - Keep valid connectivity when merging duplicate mesh nodes Co-Authored-By:
+    GPT-6.2 Sol
+
 .. _2026.2-2026.3:
 
 from 2026.2 to 2026.3
