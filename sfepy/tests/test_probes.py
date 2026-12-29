@@ -54,6 +54,35 @@ def test_circle_probe_normal(variable, tilt):
     assert nm.allclose(vals.ravel(), _eval_linear(points),
                        rtol=0.0, atol=1e-10)
 
+@pytest.mark.parametrize('normal', [[0, 0, 1], [0.05, 0, 1], [1, 0, 1],
+                                    [0, 1, 2]])
+def test_vtk_circle_probe_normal(normal):
+    """
+    The same as above for the VTK probe. The normals need not be normalized.
+    """
+    pytest.importorskip('vtk')
+    from sfepy.base.base import Struct
+    from sfepy.mesh.mesh_generators import gen_block_mesh
+    from sfepy.postprocess.probes_vtk import Probe
+
+    mesh = gen_block_mesh([2, 2, 2], [5, 5, 5], [0, 0, 0], name='block',
+                          verbose=False)
+    out = {'u' : Struct(name='output_data', mode='vertex',
+                        data=_eval_linear(mesh.coors)[:, None], dofs=None)}
+
+    centre = nm.array([0.1, -0.05, 0.02])
+
+    probe = Probe(out, mesh)
+    probe.add_circle_probe('circle', centre, normal, 0.8, 50)
+    pars, points, vals = probe('circle', 'u', ret_points=True)
+
+    # VTK stores the points in single precision.
+    vecs = points - centre
+    assert nm.allclose(vecs @ normal, 0.0, rtol=0.0, atol=1e-6)
+    assert nm.allclose(nm.linalg.norm(vecs, axis=1), 0.8, rtol=0.0, atol=1e-6)
+    assert nm.allclose(vals.ravel(), _eval_linear(points),
+                       rtol=0.0, atol=1e-6)
+
 @pytest.mark.parametrize('kind', ['line', 'circle'])
 def test_probe_size_hint(variable, kind):
     """

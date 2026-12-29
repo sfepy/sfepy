@@ -7,7 +7,7 @@ from vtk.util import numpy_support as vtknm
 import os.path as osp
 
 from sfepy.base.base import Struct, output
-from sfepy.linalg import make_axis_rotation_matrix
+from sfepy.discrete.probes import CircleProbe
 from sfepy.postprocess.utils_vtk import get_vtk_from_mesh, get_vtk_from_file
 
 vtk_version = vtk.vtkVersion().GetVTKMajorVersion()
@@ -183,33 +183,8 @@ class Probe(Struct):
            The number of probe points.
         """
 
-        pars = nm.linspace(0.0, 2.0*nm.pi, n_point + 1)[:-1]
-
-        # Create the points in xy plane, centered at the origin.
-        x = radius * nm.cos(pars[:,None])
-        y = radius * nm.sin(pars[:,None])
-
-        if len(centre) == 3:
-            z = nm.zeros((n_point, 1), dtype=nm.float64)
-            points = nm.c_[x, y, z]
-
-            # Rotate to satisfy the normal, shift to the centre.
-            n1 = nm.array([0.0, 0.0, 1.0], dtype=nm.float64)
-            axis = nm.cross(n1, normal)
-            angle = nm.arccos(nm.dot(n1, normal))
-
-            if nm.linalg.norm(axis) < 0.1:
-                # n1 == self.normal
-                rot_mtx = nm.eye(3, dtype=nm.float64)
-            else:
-                rot_mtx = make_axis_rotation_matrix(axis, angle)
-
-            points = nm.dot(points, rot_mtx)
-
-        else:
-            points = nm.c_[x, y]
-
-        points += centre
+        probe = CircleProbe(centre, normal, radius, n_point)
+        pars, points = probe.get_points()
 
         circle = self.new_vtk_polyline(points, closed=True)
         self.probes[name] = (circle, pars)
