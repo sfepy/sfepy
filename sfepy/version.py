@@ -1,5 +1,5 @@
 # SfePy version
-__version__ = '2026.3'
+__version__ = '2026.4'
 
 # "Minimal" supported versions.
 NUMPY_MIN_VERSION = '1.22.4'
