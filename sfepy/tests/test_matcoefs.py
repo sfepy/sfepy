@@ -181,3 +181,38 @@ def test_wave_speeds():
 
     assert nm.allclose(E, E2, rtol=1e-14, atol=0.0)
     assert nm.allclose(nu, nu2, rtol=1e-14, atol=0.0)
+
+def test_tensor_plane_stress_piezo():
+    import numpy as nm
+    import sfepy.mechanics.matcoefs as mc
+
+    # A made-up material with all couplings. The law is
+    # [stress, D] = [[c3, b3^T], [b3, -d3]] [strain, grad(phi)].
+    rng = nm.random.default_rng(5)
+    aux = rng.uniform(-1.0, 1.0, (6, 6))
+    c3 = aux @ aux.T + 6.0 * nm.eye(6)
+    aux = rng.uniform(-1.0, 1.0, (3, 3))
+    d3 = aux @ aux.T + 3.0 * nm.eye(3)
+    b3 = rng.uniform(-2.0, 2.0, (3, 6))
+
+    law = nm.block([[c3, b3.T], [b3, -d3]])
+
+    for iplane in ([0, 1], [0, 2], [1, 2]):
+        tr = mc.TransformToPlane(iplane=iplane)
+        c2, d2, b2 = tr.tensor_plane_stress(c3=c3, d3=d3, b3=b3)
+
+        # In-plane and out-of-plane components: strains, then grad(phi).
+        i_m = nm.r_[tr.i_ms, 6 + tr.i_m]
+        i_s = nm.r_[tr.i_ss, 6 + tr.i_s]
+
+        # For each in-plane unit state, find the out-of-plane strains and
+        # field that give zero out-of-plane stress and charge.
+        state = nm.zeros((9, len(i_m)))
+        state[i_m] = nm.eye(len(i_m))
+        state[i_s] = -nm.linalg.solve(law[nm.ix_(i_s, i_s)],
+                                      law[nm.ix_(i_s, i_m)])
+        response = law @ state
+
+        nm.testing.assert_allclose(response[i_s], 0.0, rtol=0.0, atol=1e-12)
+        nm.testing.assert_allclose(nm.block([[c2, b2.T], [b2, -d2]]),
+                                   response[i_m], rtol=0.0, atol=1e-12)
