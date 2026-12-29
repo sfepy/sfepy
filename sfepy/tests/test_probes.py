@@ -54,6 +54,20 @@ def test_circle_probe_normal(variable, tilt):
     assert nm.allclose(vals.ravel(), _eval_linear(points),
                        rtol=0.0, atol=1e-10)
 
+@pytest.mark.parametrize('noise', [[1e-9, 0], [0, 1e-9], [-1e-9, 1e-9]])
+@pytest.mark.parametrize('nz', [-1, 1])
+def test_circle_probe_normal_noise(noise, nz):
+    """
+    Rounding errors in a normal parallel to the z axis must not change the
+    starting point and direction of the circle.
+    """
+    from sfepy.discrete.probes import CircleProbe
+
+    points0 = CircleProbe([0, 0, 0], [0, 0, nz], 0.8, 8).get_points()[1]
+    points = CircleProbe([0, 0, 0], noise + [nz], 0.8, 8).get_points()[1]
+
+    assert nm.allclose(points, points0, rtol=0.0, atol=1e-8)
+
 @pytest.mark.parametrize('normal', [[0, 0, 1], [0.05, 0, 1], [1, 0, 1],
                                     [0, 1, 2]])
 def test_vtk_circle_probe_normal(normal):
@@ -82,6 +96,17 @@ def test_vtk_circle_probe_normal(normal):
     assert nm.allclose(nm.linalg.norm(vecs, axis=1), 0.8, rtol=0.0, atol=1e-6)
     assert nm.allclose(vals.ravel(), _eval_linear(points),
                        rtol=0.0, atol=1e-6)
+
+def test_vtk_circle_probe_zero_normal():
+    pytest.importorskip('vtk')
+    from sfepy.mesh.mesh_generators import gen_block_mesh
+    from sfepy.postprocess.probes_vtk import Probe
+
+    mesh = gen_block_mesh([2, 2, 2], [3, 3, 3], [0, 0, 0], name='block',
+                          verbose=False)
+    probe = Probe({}, mesh)
+    with nm.errstate(invalid='ignore'), pytest.raises(ValueError):
+        probe.add_circle_probe('circle', [0, 0, 0], [0, 0, 0], 0.8, 50)
 
 @pytest.mark.parametrize('kind', ['line', 'circle'])
 def test_probe_size_hint(variable, kind):

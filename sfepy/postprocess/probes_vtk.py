@@ -185,6 +185,8 @@ class Probe(Struct):
 
         probe = CircleProbe(centre, normal, radius, n_point)
         pars, points = probe.get_points()
+        if not nm.isfinite(points).all():
+            raise ValueError('Inf/nan in probe points!')
 
         circle = self.new_vtk_polyline(points, closed=True)
         self.probes[name] = (circle, pars)

@@ -715,8 +715,9 @@ class CircleProbe(Probe):
             axis = nm.cross(n1, self.normal)
             sin_angle = nla.norm(axis)
 
-            if sin_angle < 1e-12:
-                # n1 and self.normal are parallel up to rounding errors.
+            if sin_angle < 1e-8:
+                # n1 and self.normal are parallel up to rounding errors. The
+                # rotation would only change the starting point and direction.
                 rot_mtx = nm.eye(3, dtype=nm.float64)
             else:
                 angle = nm.arctan2(sin_angle, nm.dot(n1, self.normal))
