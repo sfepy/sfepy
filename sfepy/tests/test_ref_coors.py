@@ -226,16 +226,21 @@ def test_ref_coors_length_unit():
                 u.set_data(fun(fcoors))
 
                 rng = nm.random.default_rng(0)
-                coors = (cmin + (cmax - cmin)
-                         * rng.uniform(0.01, 0.75, size=(50, dim)))
-                vals, cells, status = u.evaluate_at(coors, ret_status=True)
-                error = nm.abs(vals.ravel() - fun(coors)).max()
-                tst.report('%s, dim: %d, scale: %.0e, shift: %.0f,'
-                           ' max. error: %.2e, failed: %d'
-                           % (field.family_name, dim, scale, shift, error,
-                              (status != 0).sum()))
+                # Points inside and, for extrapolation, outside of the mesh.
+                for lims, max_status, eps in [((0.01, 0.75), 0, 1e-6),
+                                              ((1.0, 2.0), 1, 1e-4)]:
+                    coors = (cmin + (cmax - cmin)
+                             * rng.uniform(*lims, size=(50, dim)))
+                    vals, cells, status = u.evaluate_at(coors, close_limit=100,
+                                                        ret_status=True)
+                    error = nm.abs(vals.ravel() - fun(coors)).max()
+                    failed = (status > max_status).sum()
+                    tst.report('%s, dim: %d, scale: %.0e, shift: %.0f,'
+                               ' points: %s, max. error: %.2e, failed: %d'
+                               % (field.family_name, dim, scale, shift, lims,
+                                  error, failed))
 
-                ok = ok and nm.all(status == 0) and (error < 1e-6)
+                    ok = ok and (failed == 0) and (error < eps)
 
     assert ok
 
