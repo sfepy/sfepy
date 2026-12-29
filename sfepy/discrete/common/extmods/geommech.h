@@ -35,6 +35,8 @@ int32 geme_mulT2ST2S_T4S_ikjl( FMField *t4, FMField *t21, FMField *t22 );
 int32 geme_mulT2ST2S_T4S_iljk( FMField *t4, FMField *t21, FMField *t22 );
 int32 geme_mulT2S_AA( FMField *R, FMField *A );
 
+float64 geme_getNewtonEps( float64 newton_eps, FMField *bf, FMField *e_coors );
+
 int32 geme_elementVolume( float64 *volume, float64 *jacobian, int32 nQP );
 
 int32 geme_buildOpOmega_VS3( float64 *pomega, float64 *pdir,

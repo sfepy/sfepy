@@ -613,6 +613,33 @@ int32 geme_mulT2S_AA( FMField *R, FMField *A )
 }
 
 #undef __FUNC__
+#define __FUNC__ "geme_getNewtonEps"
+/*!
+  Get the tolerance for the residual x - X(xi) of the Newton iteration that
+  inverts the reference mapping of an element with coordinates `e_coors`.
+
+  The residual is a length, so `newton_eps` is scaled by the element size, if
+  smaller than one. The tolerance is never below the round-off error in X(xi),
+  which grows with the values of the basis `bf` in `xi` outside of the element.
+*/
+float64 geme_getNewtonEps( float64 newton_eps, FMField *bf, FMField *e_coors )
+{
+  int32 ir, ic, dim = e_coors->nCol;
+  float64 val, size = 0.0, cmax = 0.0, bsum = 0.0;
+
+  for (ir = 0; ir < e_coors->nRow; ir++) {
+    bsum += fabs( bf->val[ir] );
+    for (ic = 0; ic < dim; ic++) {
+      val = e_coors->val[dim*ir+ic];
+      size = Max( size, fabs( val - e_coors->val[ic] ) );
+      cmax = Max( cmax, fabs( val ) );
+    }
+  }
+
+  return( Max( newton_eps * Min( size, 1.0 ), 1e-15 * cmax * bsum ) );
+}
+
+#undef __FUNC__
 #define __FUNC__ "geme_elementVolume"
 /*!
   @par Revision history:
