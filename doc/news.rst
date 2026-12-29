@@ -1,6 +1,11 @@
 News
 ====
 
+* **29.12.2026** Version 2026.4 released (parallel calculation of homogenized
+  coefficients for several microstructures, rigid rotation operator, many
+  AI-supported bug fixes and new tests, etc.), see :ref:`release notes
+  <2026.3-2026.4>`.
+
 * **29.09.2026** Version 2026.3 released (new implementation of L2
   discontinuous approximation, linear elasticity example with rigid-body
   constraints enforced via Lagrange multipliers, etc.), see :ref:`release notes
@@ -19,9 +24,5 @@ News
 * **29.12.2025** Version 2025.4 released (Python 2 code clean up, improved
   vector field visualizations in sfepy-view, etc.), see :ref:`release notes
   <2025.3-2025.4>`.
-
-* **29.09.2025** Version 2025.3 released (efficient region-only connectivity
-  updates, fixed Field.set_dofs() for nonzero arrays, etc.), see :ref:`release
-  notes <2025.2-2025.3>`.
 
 For historians: see :ref:`archived_news`.
