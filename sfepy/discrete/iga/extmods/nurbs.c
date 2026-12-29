@@ -122,7 +122,7 @@ int32 get_xi_dist(float64 *pdist, FMField *xi,
   NURBSContext *ctx = (NURBSContext *) _ctx;
 
   int32 i_max = ctx->i_max;
-  float64 newton_eps = ctx->newton_eps;
+  float64 newton_eps = geme_getNewtonEps(ctx->newton_eps, e_coors);
 
   int32 idim, ii, ok = 0;
   int32 dim = e_coors->nCol;

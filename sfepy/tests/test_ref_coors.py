@@ -172,6 +172,73 @@ def test_ref_coors_candidates_order():
 
     assert ok
 
+def test_ref_coors_length_unit():
+    """
+    The accuracy must not depend on the length unit or position of the mesh.
+    """
+    from sfepy.discrete import FieldVariable
+    from sfepy.discrete.fem import Mesh, FEDomain
+    from sfepy.discrete.iga.domain import IGDomain
+    from sfepy.discrete.iga.io import read_iga_data
+    from sfepy.mesh.mesh_generators import gen_block_mesh
+
+    def create_fe_field(dim, scale, shift):
+        mesh = gen_block_mesh([1.0] * dim, [4] * dim, [0.5] * dim,
+                              verbose=False)
+        coors = mesh.coors.copy()
+        coors[:, 0] += 0.3 * coors[:, 0] * coors[:, 1]  # Non-affine cells.
+        mesh = Mesh.from_data('block', scale * coors + shift, None,
+                              [mesh.get_conn(mesh.descs[0])],
+                              [mesh.cmesh.cell_groups], mesh.descs)
+        domain = FEDomain('domain', mesh)
+        omega = domain.create_region('Omega', 'all')
+        field = Field.from_args('linear', nm.float64, 'scalar', omega,
+                                approx_order=1)
+        return field, field.get_coor()
+
+    def create_iga_field(dim, scale, shift):
+        filename = op.join(sfepy.data_dir, 'meshes/iga/block%dd.iga' % dim)
+        data = list(read_iga_data(filename))
+        # Control points of the NURBS patch and of the Bezier mesh.
+        for ii in (2, 6):
+            data[ii] = scale * data[ii] + shift
+        domain = IGDomain.from_data(*data)
+        omega = domain.create_region('Omega', 'all')
+        field = Field.from_args('iga', nm.float64, 'scalar', omega,
+                                approx_order='iga', poly_space_basis='iga')
+        return field, field.nurbs.cps
+
+    ok = True
+    for create_field in [create_fe_field, create_iga_field]:
+        for dim in [2, 3]:
+            for scale, shift in [(1e10, 0.0), (1.0, 0.0), (1e-7, 0.0),
+                                 (1e-7, 10.0)]:
+                field, fcoors = create_field(dim, scale, shift)
+
+                # A linear function is interpolated exactly.
+                cmin, cmax = fcoors.min(axis=0), fcoors.max(axis=0)
+
+                def fun(coors):
+                    return ((coors - cmin) / scale).sum(axis=1)
+
+                u = FieldVariable('u', 'parameter', field,
+                                  primary_var_name='(set-to-None)')
+                u.set_data(fun(fcoors))
+
+                rng = nm.random.default_rng(0)
+                coors = (cmin + (cmax - cmin)
+                         * rng.uniform(0.01, 0.75, size=(50, dim)))
+                vals, cells, status = u.evaluate_at(coors, ret_status=True)
+                error = nm.abs(vals.ravel() - fun(coors)).max()
+                tst.report('%s, dim: %d, scale: %.0e, shift: %.0f,'
+                           ' max. error: %.2e, failed: %d'
+                           % (field.family_name, dim, scale, shift, error,
+                              (status != 0).sum()))
+
+                ok = ok and nm.all(status == 0) and (error < 1e-6)
+
+    assert ok
+
 def test_ref_coors_iga():
     from sfepy.discrete.iga.domain import IGDomain
 

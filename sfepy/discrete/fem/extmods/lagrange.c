@@ -244,7 +244,7 @@ int32 get_xi_tensor(FMField *xi, FMField *dest_point, FMField *e_coors,
   float64 vmin = ctx->vmin;
   float64 vmax = ctx->vmax;
   int32 i_max = ctx->i_max;
-  float64 newton_eps = ctx->newton_eps;
+  float64 newton_eps = geme_getNewtonEps(ctx->newton_eps, e_coors);
 
   int32 idim, ii, ok = 0;
   int32 dim = e_coors->nCol;
