@@ -88,26 +88,24 @@ def fix_double_nodes(coor, ngroups, conns):
         output('double nodes in input mesh!')
         output('trying to fix...')
 
-        while cmap.size:
-            # Just like in Variable.equation_mapping()...
-            ii = nm.argsort(cmap[:,1])
-            scmap = cmap[ii]
+        # Both endpoints are in coor. Undo find_map()'s offset for x2.
+        cmap[:, 1] += n_nod
+        # Only merge into a retained node within eps of the duplicate.
+        nodes = nm.arange(n_nod)
+        representatives = nodes.copy()
+        order = nm.lexsort((cmap[:, 1], cmap[:, 0]))
+        for source, duplicate in cmap[order]:
+            if representatives[source] == source and (
+                    representatives[duplicate] == duplicate):
+                representatives[duplicate] = source
 
-            eq = nm.arange(n_nod)
-            eq[scmap[:,1]] = -1
-            eqi = eq[eq >= 0]
-            eq[eqi] = nm.arange(eqi.shape[0])
-            remap = eq.copy()
-            remap[scmap[:,1]] = eq[scmap[:,0]]
-            output(coor.shape)
-            coor = coor[eqi]
-            ngroups = ngroups[eqi]
-            output(coor.shape)
-            ccs = []
-            for conn in conns:
-                ccs.append(remap[conn])
-            conns = ccs
-            cmap = find_map(coor, nm.zeros((0,dim)), allow_double=True)
+        keep = representatives == nodes
+        remap = (nm.cumsum(keep) - 1)[representatives]
+        output(coor.shape)
+        coor = coor[keep]
+        ngroups = ngroups[keep]
+        output(coor.shape)
+        conns = [remap[conn] for conn in conns]
         output('...done')
     return coor, ngroups, conns
 
