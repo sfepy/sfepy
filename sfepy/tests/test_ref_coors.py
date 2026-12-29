@@ -80,6 +80,98 @@ def test_ref_coors_fem():
 
     assert ok
 
+def test_ref_coors_extrapolate():
+    """
+    The reference coordinates of points outside of the mesh have to be those in
+    the returned cell.
+    """
+    from sfepy.discrete import FieldVariable
+    from sfepy.discrete.fem import Mesh, FEDomain
+
+    ok = True
+    for name in ['meshes/2d/square_unit_tri.mesh',
+                 'meshes/2d/square_quad.mesh',
+                 'meshes/3d/cube_medium_tetra.mesh',
+                 'meshes/3d/block.mesh']:
+        mesh = Mesh.from_file(name, prefix_dir=sfepy.data_dir)
+        domain = FEDomain('domain', mesh)
+        omega = domain.create_region('Omega', 'all')
+        field = Field.from_args('linear', nm.float64, 'scalar', omega,
+                                approx_order=1)
+
+        # A linear function is extrapolated exactly.
+        coefs = nm.arange(1, mesh.dim + 1)
+        u = FieldVariable('u', 'parameter', field,
+                          primary_var_name='(set-to-None)')
+        u.set_data(nm.dot(field.get_coor(), coefs))
+
+        # Points on a line slightly above the maximum x side.
+        bbox = mesh.get_bounding_box()
+        coors = nm.linspace(bbox[0], bbox[1], 23)
+        coors[:, 0] = bbox[1, 0] + 1e-3 * (bbox[1, 0] - bbox[0, 0])
+        expected = nm.dot(coors, coefs)
+
+        for strategy in ['general', 'convex']:
+            vals, cells, status = u.evaluate_at(coors, strategy=strategy,
+                                                ret_status=True)
+            error = nm.abs(vals.ravel() - expected).max()
+            tst.report('%s, %s: max. error: %.2e' % (name, strategy, error))
+
+            _ok = nm.all(status == 1) and (error < 1e-12)
+            if not _ok:
+                tst.report(' - wrong values or status %s!' % status)
+            ok = ok and _ok
+
+    assert ok
+
+def test_ref_coors_candidates_order():
+    """
+    The results must not depend on the order of the candidate cells, even if
+    the Newton iteration does not converge in some of them.
+    """
+    from sfepy.discrete.fem import Mesh, FEDomain
+
+    mcoors = nm.array([[-0.1, 0.0], [0.9, 0.1], [0.6, 1.2], [0.0, 0.6],
+                       [1.2, 2.3], [-0.1, 1.9]])
+    conn = nm.array([[0, 1, 2, 3], [3, 2, 4, 5]], dtype=nm.int32)
+    mesh = Mesh.from_data('quads', mcoors, None, [conn],
+                          [nm.zeros(2, dtype=nm.int32)], ['2_4'])
+    domain = FEDomain('domain', mesh)
+    omega = domain.create_region('Omega', 'all')
+    field = Field.from_args('linear', nm.float64, 'scalar', omega,
+                            approx_order=1)
+    ctx = field.create_basis_context()._geo_ctx
+
+    # The point is close to cell 0. It is not in the range of the reference
+    # mapping of cell 1, so the Newton iteration has to fail there.
+    coors = nm.array([[0.78, 0.61]])
+
+    ok = True
+    for candidates, ecell, estatus in [([1], 1, 4),
+                                       ([1, 0], 0, 1),
+                                       ([0, 1], 0, 1)]:
+        def get_cells(coors, cmesh, **kwargs):
+            return (nm.array(candidates, dtype=nm.int32),
+                    nm.array([0, len(candidates)], dtype=nm.int32))
+
+        ref_coors, cells, status = gi.get_ref_coors(field, coors,
+                                                    get_cells_fun=get_cells)
+        tst.report('candidates: %s, cell: %d, status: %d, ref. coors: %s'
+                   % (candidates, cells[0], status[0], ref_coors[0]))
+
+        _ok = (cells[0] == ecell) and (status[0] == estatus)
+        if estatus == 1:
+            ctx.iel = cells[0]
+            bf = ctx.evaluate(ref_coors, check_errors=False)
+            coor = nm.dot(bf, mcoors[conn[cells[0]]])
+            _ok = _ok and nm.allclose(coor, coors, atol=1e-8, rtol=0.0)
+
+        if not _ok:
+            tst.report(' - expected cell %d, status %d!' % (ecell, estatus))
+        ok = ok and _ok
+
+    assert ok
+
 def test_ref_coors_iga():
     from sfepy.discrete.iga.domain import IGDomain
 

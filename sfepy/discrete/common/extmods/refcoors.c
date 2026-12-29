@@ -390,7 +390,7 @@ int32 refc_find_ref_coors(FMField *ref_coors,
 {
   BasisContext *ctx = (BasisContext *) _ctx;
 
-  int32 ip, ic, ii, imin, ok, xi_ok, ret = RET_OK;
+  int32 ip, ic, ii, imin, ok, xi_ok, xi_ok_min, ret = RET_OK;
   int32 D = mesh->topology->max_dim;
   int32 nc = mesh->geometry->dim;
   float64 d_min, dist;
@@ -423,7 +423,7 @@ int32 refc_find_ref_coors(FMField *ref_coors,
       continue;
     }
 
-    ok = xi_ok = 0;
+    ok = xi_ok_min = 0;
     d_min = 1e10;
     imin = candidates[offsets[ip]];
 
@@ -438,26 +438,27 @@ int32 refc_find_ref_coors(FMField *ref_coors,
                       ctx->e_coors_max->val);
       xi_ok = ctx->get_xi_dist(&dist, xi, point, e_coors, ctx);
 
-      if (xi_ok) {
-        if (dist < qp_eps) {
-          imin = cell_ent->ii;
-          ok = 1;
-          break;
-        } else if (dist < d_min) {
-          d_min = dist;
-          imin = cell_ent->ii;
-        }
-      } else if (dist < d_min) {
+      // Keep the closest cell and its reference coordinates in sync. Use the
+      // first candidate if get_xi_dist() fails for all of them.
+      if ((ic == offsets[ip]) || (dist < d_min)) {
         d_min = dist;
         imin = cell_ent->ii;
+        xi_ok_min = xi_ok;
+        for (ii = 0; ii < nc; ii++) {
+          ref_coors->val[nc*ip+ii] = xi->val[ii];
+        }
+      }
+      if (xi_ok && (dist < qp_eps)) {
+        ok = 1;
+        break;
       }
     }
-    /* output("-> %d %d %d %.3e\n", imin, xi_ok, ok, d_min); */
+    /* output("-> %d %d %d %.3e\n", imin, xi_ok_min, ok, d_min); */
 
     cells[ip] = imin;
 
     if (ok != 1) {
-      if (!xi_ok) {
+      if (!xi_ok_min) {
         status[ip] = 4;
       } else if (allow_extrapolation) {
         if (sqrt(d_min) < close_limit) {
@@ -470,10 +471,6 @@ int32 refc_find_ref_coors(FMField *ref_coors,
       }
     } else {
       status[ip] = 0;
-    }
-
-    for (ii = 0; ii < nc; ii++) {
-      ref_coors->val[nc*ip+ii] = xi->val[ii];
     }
     ERR_CheckGo(ret);
   }
