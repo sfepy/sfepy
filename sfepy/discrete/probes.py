@@ -713,12 +713,13 @@ class CircleProbe(Probe):
             # Rotate to satisfy the normal, shift to the centre.
             n1 = nm.array([0.0, 0.0, 1.0], dtype=nm.float64)
             axis = nm.cross(n1, self.normal)
-            angle = nm.arccos(nm.dot(n1, self.normal))
+            sin_angle = nla.norm(axis)
 
-            if nla.norm(axis) < 0.1:
-                # n1 == self.normal
+            if sin_angle < 1e-12:
+                # n1 and self.normal are parallel up to rounding errors.
                 rot_mtx = nm.eye(3, dtype=nm.float64)
             else:
+                angle = nm.arctan2(sin_angle, nm.dot(n1, self.normal))
                 rot_mtx = make_axis_rotation_matrix(axis, angle)
 
             points = nm.dot(points, rot_mtx)
