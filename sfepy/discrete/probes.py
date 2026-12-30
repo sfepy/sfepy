@@ -369,15 +369,15 @@ class Probe(Struct):
             if self.options.size_hint is None:
                 ed = variable.get_element_diameters(cells, 0)
                 pd = 0.5 * (ed[1:] + ed[:-1])
+                pd1 = 0.5 * (ed[0] + ed[-1])
 
             else:
-                pd = self.options.size_hint
+                pd = pd1 = self.options.size_hint
 
             dist = norm_l2_along_axis(points[1:] - points[:-1])
 
             refine_flag = dist > pd
             if self.is_cyclic:
-                pd1 = 0.5 * (ed[0] + ed[-1])
                 dist1 = nla.norm(points[0] - points[-1])
 
                 refine_flag = nm.r_[refine_flag, dist1 > pd1]
@@ -713,12 +713,14 @@ class CircleProbe(Probe):
             # Rotate to satisfy the normal, shift to the centre.
             n1 = nm.array([0.0, 0.0, 1.0], dtype=nm.float64)
             axis = nm.cross(n1, self.normal)
-            angle = nm.arccos(nm.dot(n1, self.normal))
+            sin_angle = nla.norm(axis)
 
-            if nla.norm(axis) < 0.1:
-                # n1 == self.normal
+            if sin_angle < 1e-8:
+                # n1 and self.normal are parallel up to rounding errors. The
+                # rotation would only change the starting point and direction.
                 rot_mtx = nm.eye(3, dtype=nm.float64)
             else:
+                angle = nm.arctan2(sin_angle, nm.dot(n1, self.normal))
                 rot_mtx = make_axis_rotation_matrix(axis, angle)
 
             points = nm.dot(points, rot_mtx)
