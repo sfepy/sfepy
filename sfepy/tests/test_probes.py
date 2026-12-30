@@ -41,7 +41,8 @@ def test_circle_probe_normal(variable, tilt):
                        nm.sin(theta) * nm.sin(phi),
                        nm.cos(theta)])
 
-    probe = CircleProbe(centre, normal, radius, 50)
+    # Do not use the geometry cached by the probes of other meshes.
+    probe = CircleProbe(centre, normal, radius, 50, share_geometry=False)
     pars, points, vals = probe.probe(variable, ret_points=True)
 
     vecs = points - centre
@@ -118,10 +119,11 @@ def test_probe_size_hint(variable, kind):
 
     size_hint = 0.1
     if kind == 'line':
-        probe = LineProbe([-0.8, 0, 0], [0.8, 0, 0], -5)
+        probe = LineProbe([-0.8, 0, 0], [0.8, 0, 0], -5, share_geometry=False)
 
     else:
-        probe = CircleProbe([0, 0, 0], [0, 1, 0], 0.8, -5)
+        probe = CircleProbe([0, 0, 0], [0, 1, 0], 0.8, -5,
+                            share_geometry=False)
 
     probe.set_options(size_hint=size_hint)
     pars, points, vals = probe.probe(variable, ret_points=True)
