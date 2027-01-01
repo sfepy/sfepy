@@ -438,3 +438,52 @@ def test_active_only(output_dir):
     variables_t = pb.solve(save_results=False)
 
     assert nm.allclose(variables_f(), variables_t(), atol=1e-7, rtol=0)
+
+def test_bathe_time_dependent_load():
+    """
+    A free block moves as a rigid body under a uniform volume force
+    rho * sin(omega * t).
+    """
+    import sys
+    from sfepy.discrete import Problem
+    from sfepy.base.conf import ProblemConf
+
+    t1 = 1.0
+    omega = nm.pi
+
+    def get_force(ts, coors, mode=None, **kwargs):
+        if mode == 'qp':
+            val = nm.zeros((coors.shape[0], 2, 1))
+            val[:, 0] = nm.sin(omega * ts.time)
+            return {'val' : val}
+
+    def get_error(dt):
+        define_dict = define(t1=t1, dt=2*dt, dims=(0.1, 0.02), shape=(3, 3),
+                             young=1.0, density=1.0)
+        define_dict['functions']['get_force'] = (get_force,)
+        define_dict['materials']['force'] = 'get_force'
+        define_dict['ebcs'] = {}
+        define_dict['ics'] = {'ic' : ('Omega', {'u.all' : 0.0, 'du.all' : 0.0})}
+        define_dict['equations'] = {
+            'balance_of_forces' :
+            """dw_dot.i.Omega(solid.rho, ddv, ddu)
+             + dw_zero.i.Omega(dv, du)
+             + dw_lin_elastic.i.Omega(solid.D, v, u)
+             = dw_volume_lvf.i.Omega(force.val, v)""",
+        }
+        define_dict['options']['ts'] = 'tsb'
+        conf = ProblemConf.from_dict(define_dict, sys.modules[__name__])
+        pb = Problem.from_conf(conf)
+        pb.tsc_conf = None
+
+        errors = []
+        def step_hook(pb, ts, variables):
+            u = variables.get_state_parts()['u'][::2]
+            exact = ts.time / omega - nm.sin(omega * ts.time) / omega**2
+            errors.append(abs(u - exact).max())
+
+        pb.solve(save_results=False, step_hook=step_hook)
+        return max(errors)
+
+    # Second order accuracy.
+    assert get_error(0.02) < 0.3 * get_error(0.04)
