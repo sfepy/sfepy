@@ -195,3 +195,25 @@ def test_bspline_cyclic_knot_range():
 
     coors = sp.eval(1.0 + 2.0 * t0)
     assert nm.allclose(coors, coors0, atol=1e-12, rtol=0)
+
+def test_spbox_write_control_net(output_dir):
+    """
+    Check that the control net VTK file can be read back.
+    """
+    import os.path as op
+    import meshio
+
+    mesh = Mesh.from_file(data_dir + '/meshes/3d/cylinder.vtk')
+    bbox = nm.array(mesh.get_bounding_box()).T
+    spb = SplineBox(bbox, mesh.coors)
+    spb.move_control_point((0, 1, 2), [-0.02, 0, 0])
+
+    filename = op.join(output_dir, 'spbox_control_net.vtk')
+    spb.write_control_net(filename)
+
+    out = meshio.read(filename)
+    cp_values = spb.get_control_points()
+    assert nm.allclose(out.points, cp_values, rtol=1e-5, atol=0)
+    for ii in range(cp_values.shape[1]):
+        assert nm.allclose(out.point_data['cp_value_%d' % (ii + 1)].ravel(),
+                           cp_values[:, ii], rtol=1e-5, atol=0)
