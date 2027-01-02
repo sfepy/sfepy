@@ -144,6 +144,19 @@ def test_coors_in_tube_ball():
     ii = get_coors_in_ball(coors[:5], [0, 0, 0], 2.0, 1.0, inside=False)
     assert ii.tolist() == [0, 1, 3, 4]
 
+def test_tube_axis_direction():
+    from sfepy.linalg import get_coors_in_tube
+
+    coors = nm.array([[0.45, 0.6, 1.5], [0.0, 0.0, 0.5],
+                      [0.0, 0.0, 2.5], [0.9, 1.2, 1.5]])
+    for axis in ([3, 4, 0], [-0.3, -0.4, 0.0]):
+        args = (coors, [0, 0, 0], axis, 1.0, 2.0, 2.0)
+        assert get_coors_in_tube(*args).tolist() == [0]
+        assert get_coors_in_tube(*args, inside_radii=False).tolist() == [1, 2]
+
+    with nm.testing.assert_raises(ValueError):
+        get_coors_in_tube(coors, [0, 0, 0], [0, 0, 0], 1.0, 2.0, 2.0)
+
 def test_get_blocks_stats():
     from sfepy.linalg.utils import get_blocks_stats
 

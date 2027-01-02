@@ -405,6 +405,8 @@ def get_coors_in_tube(coors, centre, axis, radius_in, radius_out, length,
 
     Parameters
     ----------
+    axis : array_like
+        A nonzero direction vector, normalized internally.
     inside_radii : bool, optional
         If False, select points outside the radii, but within the tube
         length.
@@ -419,6 +421,12 @@ def get_coors_in_tube(coors, centre, axis, radius_in, radius_out, length,
 
     vec = coors - centre[None, :]
 
+    axis = nm.asarray(axis, dtype=nm.float64)
+    axis_norm = nla.norm(axis)
+    if axis_norm == 0.0:
+        raise ValueError('the tube axis must be nonzero!')
+
+    axis = axis / axis_norm
     drv = nm.cross(axis, vec, axisb=1)
     dr = nm.sqrt(nm.sum(drv * drv, 1))
     dl = nm.dot(vec, axis)
