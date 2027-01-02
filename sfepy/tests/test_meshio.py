@@ -260,6 +260,38 @@ def test_xyz_write_other_filename(output_dir):
     assert_(all(_compare_meshes(mesh0, Mesh.from_file(filename0))))
     assert_(all(_compare_meshes(mesh1, Mesh.from_file(filename1))))
 
+def test_gmsh_dg_read_steps_in_order(output_dir, monkeypatch):
+    """
+    GmshIO.read_data() with step 'first', 'last' or 'all' has to follow the
+    step numbers, whatever order the file system lists the files in.
+    """
+    import glob
+    import numpy as nm
+    from sfepy.base.base import Struct
+    from sfepy.discrete.fem.meshio import GmshIO
+    from sfepy.mesh.mesh_generators import gen_block_mesh
+
+    mesh = gen_block_mesh([1, 1], [3, 3], [0, 0], name='m', verbose=False)
+    scheme = Struct(name='s', desc='2_4', F=nm.eye(4), P=nm.zeros((4, 2)))
+    for step in range(3):
+        filename = op.join(output_dir, 'test_gmsh_dg.%02d.msh' % step)
+        out = {'u' : Struct(mode='cell_nodes', scheme=scheme,
+                            data=nm.full((mesh.n_el, 4), float(step)))}
+        GmshIO(filename).write(filename, mesh, out=out,
+                               ts=Struct(step=step, time=0.5 * step))
+
+    _glob = glob.glob
+    monkeypatch.setattr(glob, 'glob',
+                        lambda pattern: sorted(_glob(pattern), reverse=True))
+
+    io = GmshIO(op.join(output_dir, 'test_gmsh_dg.00.msh'))
+    assert io.read_data(step='first')['u'].time_n == [0]
+    assert io.read_data(step='last')['u'].time_n == [2]
+    u = io.read_data(step='all')['u']
+    assert u.time_n == [0, 1, 2]
+    assert u.time == [0.0, 0.5, 1.0]
+    assert [val[0, 0] for val in u.data] == [0.0, 1.0, 2.0]
+
 def test_write_cell_sets_mixed_mesh(output_dir):
     """
     meshio cell sets index each cell block from zero, so the element sets
