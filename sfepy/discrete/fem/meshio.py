@@ -2076,7 +2076,8 @@ class GmshIO(MeshioLibIO):
             import glob
             from os.path import join as pjoin
             filename_wildcard = self._get_filename_wildcard(filename)
-            filenames = glob.glob(filename_wildcard)[self.load_slices[step]]
+            filenames = sorted(glob.glob(filename_wildcard))
+            filenames = filenames[self.load_slices[step]]
 
             for filename in filenames:
                 element_node_out = self._read_element_node_data(filename)
